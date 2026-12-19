@@ -1,18 +1,29 @@
 # Validation, 2026-12-19
 
-**Live hardware passes: 0. Live Rex UI runs: 0.** No TDX guest or Rex executable was available in the cloud development session.
+**Operator-run demo:** On a GCP TDX VM the operator reported a successful
+local check. A Rex for Mac screenshot showed `PASS: TDX quote locally verified`
+in the remote session. This is an observed UI result, not an independent
+appraisal of the VM or proof of session output. No raw quote or machine
+identifier is included here. The screenshot did not exercise the later
+change-only monitor.
+
+**Repeatable development checks:** These do not require a TDX guest:
 
 | Check | Observed |
 |---|---|
 | Build, Linux, Go 1.22.2 | `go build -o rex-tdx-check .` succeeded. |
 | Offline Go suite | `go test -v ./...` passed all five top-level tests. Includes a simulated happy path, a replay rejection, debug-mode rejection, and real verifier rejection of an unacceptable TCB, expired collateral and unavailable collateral using offline inputs. |
-| Lua script in a Lua interpreter, Rex API stubbed | `SIMULATED Rex display: 5 cases passed` |
+| Lua script in a Lua interpreter, Rex API stubbed | 5 plain-display cases and 7 result-card cases passed. Raw quote reveal is opt-in for the card and disabled in watch mode. |
+| Change-only monitor, simulated runner and clock delays | 30 checks, 4 verdict paints (pass, fail, unavailable, recovery), 1 logo and 1 final stop. Different quote bytes with the same verdict did not cause a repaint. |
+| Real Rex Server 1.1.0-preview.1 on a non-TDX Linux host | The one-shot card showed `NOT VERIFIED` and exited 2. A captured right-hand watch pane displayed `Reason: unavailable` with the real checker. This exercises the Rex UI path, not a hardware pass. |
 | Real binary on the non-TDX runner | Both default and `--show-quote` printed `unavailable`, exit 2. No quote bytes were printed. |
 | Static and module checks | `go vet ./...` passed; `go mod verify` reported `all modules verified`. |
 
-The positive test simulates the collector and cryptographic verifier. It does not demonstrate a genuine quote, live Intel PCS access, or a verified VM. The working hardware path and the display in Rex remain to be tested on a disposable cloud guest.
+The offline positive test simulates the collector and cryptographic verifier.
+It does not demonstrate a genuine quote or live Intel PCS access. The latest
+monitor has not been independently qualified on TDX hardware.
 
-### Next test (not provisioned)
+### Example disposable test configuration (not the operator's VM)
 
 Candidate: one GCP `c3-standard-4` (4 vCPU, 16 GiB), Intel TDX, `europe-west4-a` (Netherlands), Secure Boot, maintenance policy TERMINATE, no automatic restart, Ubuntu 24.04 LTS amd64 TDX-capable image, 20 GiB auto-delete `pd-balanced` NVMe boot disk. No service account, data disk, persistent address or additional verifier VM. Use a disposable network, one ephemeral external IPv4 for outbound HTTPS, and IAP-only SSH ingress restricted to that instance. No public Rex listener. Madrid isn't on the [C3 TDX list](https://docs.cloud.google.com/confidential-computing/confidential-vm/docs/supported-configurations). Listed support does not establish quota or capacity.
 
